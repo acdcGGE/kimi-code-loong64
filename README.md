@@ -62,6 +62,13 @@ node scripts/10-package-linux.mjs
 ./scripts/11-smoke-desktop.sh
 ```
 
+本地已有 Electron 时跳过下载：
+
+```bash
+# 把已校验 electron 放到 opt/electron-v43.7.7-linux-loong64/ 与 ~/.cache/electron/node-v43.7.7-headers/
+KIMI_ELECTRON_LOCAL=1 ./scripts/00-fetch-runtime.sh
+```
+
 `pnpm install` 会清掉注入的 `.node` 与软链，install 后必须重跑 `05`、`06`、`07`。
 
 ## 补丁要点（11 条）
