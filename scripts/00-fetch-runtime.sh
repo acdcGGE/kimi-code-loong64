@@ -68,6 +68,7 @@ echo "[runtime] pnpm $(pnpm -v)"
 ELE_HOME="$OPT/electron-v${ELECTRON_VER}-linux-loong64"
 ELE_CACHE="$HOME/.cache/electron/node-v${ELECTRON_VER}-headers"
 if [[ -n "${KIMI_ELECTRON_LOCAL:-}" && -x "$ELE_HOME/electron" && -f "$ELE_CACHE/include/node/node.h" ]]; then
+  ELE_SOURCE="local-verified-copy"
   echo "[runtime] electron 使用本地已校验副本: $ELE_HOME"
   echo "[runtime] electron binary: $(file -b "$ELE_HOME/electron" | cut -c1-90)"
 else
@@ -116,7 +117,7 @@ cat > "$PORT_ROOT/report/runtime.json" <<EOF
   "kimiRoot": "$KIMI_ROOT",
   "node": {"version": "$(node -v)", "arch": "$(node -p process.arch)", "modules": "$(node -p process.versions.modules)", "home": "$NODE_HOME"},
   "pnpm": "$(pnpm -v)",
-  "electron": {"version": "${ELECTRON_VER}", "home": "$ELE_HOME", "source": "darkyzhou/electron-loong64", "sha256": "$ELE_SHA"},
+  "electron": {"version": "${ELECTRON_VER}", "home": "$ELE_HOME", "source": "${ELE_SOURCE:-darkyzhou/electron-loong64}", "sha256": "${ELE_SHA:-local-verified-copy}"},
   "generatedAt": "$(date -Is)"
 }
 EOF
