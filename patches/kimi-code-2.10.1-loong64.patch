@@ -1,0 +1,119 @@
+diff --git a/apps/desktop/electron-builder.config.cjs b/apps/desktop/electron-builder.config.cjs
+index 4d3927d0e..847c15e56 100644
+--- a/apps/desktop/electron-builder.config.cjs
++++ b/apps/desktop/electron-builder.config.cjs
+@@ -113,6 +113,7 @@ module.exports = {
+       ? [{ name: 'Kimi Code Canary', role: 'Viewer', schemes: ['kimi-code-canary'] }]
+       : [{ name: 'Kimi Code', role: 'Viewer', schemes: ['kimi-code'] }],
+ 
++  ...(process.env.KIMI_ELECTRON_DIST ? { electronDist: process.env.KIMI_ELECTRON_DIST } : {}),
+   directories: {
+     output: 'dist-app',
+   },
+@@ -217,7 +218,7 @@ module.exports = {
+   linux: {
+     syncDesktopName: true,
+     category: 'Development',
+-    target: ['AppImage', 'deb', 'rpm'],
++    target: ['dir'],
+     artifactName,
+     maintainer: 'Moonshot AI',
+     executableName: canary ? 'kimi-code-canary' : 'kimi-code',
+diff --git a/apps/desktop/package.json b/apps/desktop/package.json
+index 6888caa23..91fb22306 100644
+--- a/apps/desktop/package.json
++++ b/apps/desktop/package.json
+@@ -63,7 +63,7 @@
+     "@vitejs/plugin-vue": "^5.2.4",
+     "@xterm/addon-fit": "^0.11.0",
+     "@xterm/xterm": "^6.0.0",
+-    "electron": "45.1.0",
++    "electron": "43.7.7",
+     "electron-builder": "26.15.3",
+     "fabric": "^7.4.0",
+     "katex": "^0.17.0",
+diff --git a/apps/desktop/src/main/screenshot/screenshot-output.ts b/apps/desktop/src/main/screenshot/screenshot-output.ts
+index 52b664fd2..a42f6aca3 100644
+--- a/apps/desktop/src/main/screenshot/screenshot-output.ts
++++ b/apps/desktop/src/main/screenshot/screenshot-output.ts
+@@ -1,7 +1,7 @@
+ import { randomUUID } from 'node:crypto';
+ import { writeFile } from 'node:fs/promises';
+ import { join } from 'node:path';
+-import { BaseWindow, BrowserWindow, ClipboardItem, Menu, app, clipboard, dialog, ipcMain, screen } from 'electron';
++import { BaseWindow, BrowserWindow, Menu, app, clipboard, dialog, ipcMain, nativeImage, screen } from 'electron';
+ import { IPC } from '../ipc/ipc-channels';
+ import { showFailureFeedback } from '../app/failure-dialog';
+ import { log } from '../diagnostics/log';
+@@ -51,11 +51,8 @@ export async function saveScreenshot(png: Buffer, parent?: BaseWindow): Promise<
+ 
+ export async function copyScreenshot(png: Uint8Array): Promise<void> {
+   if (png.byteLength === 0) throw new Error('invalid-png');
+-  await clipboard.write([
+-    new ClipboardItem({
+-      'image/png': new Blob([new Uint8Array(png)], { type: 'image/png' }),
+-    }),
+-  ]);
++  // loong64 port: Electron 43 无 ClipboardItem / clipboard.write(Web API)，改用主进程原生 API
++  await clipboard.writeImage(nativeImage.createFromBuffer(Buffer.from(png)));
+ }
+ 
+ function fitPinSize(width: number, height: number): { width: number; height: number } {
+diff --git a/apps/kimi-code/scripts/native/native-deps.mjs b/apps/kimi-code/scripts/native/native-deps.mjs
+index 4701b5bec..e67365cb5 100644
+--- a/apps/kimi-code/scripts/native/native-deps.mjs
++++ b/apps/kimi-code/scripts/native/native-deps.mjs
+@@ -2,6 +2,7 @@ export const SUPPORTED_TARGETS = Object.freeze([
+   'darwin-arm64',
+   'darwin-x64',
+   'linux-arm64',
++  'linux-loong64',
+   'linux-x64',
+   'win32-arm64',
+   'win32-x64',
+@@ -57,6 +58,8 @@ export function resolveTargetDeps(target) {
+   }
+   return nativeDeps
+     .filter((d) => d.collect !== 'virtual')
++    // loong64 port: clipboard/pi-tui 无龙芯原生包，运行期有 OSC52/命令行回退，SEA 收集时跳过
++    .filter((d) => !(target === 'linux-loong64' && (d.collect === 'native-files' || d.collect === 'native-file-only')))
+     .map((d) => ({
+       ...d,
+       resolvedName: d.name(target),
+diff --git a/packages/pi-tui/src/native-platform.ts b/packages/pi-tui/src/native-platform.ts
+index 5e9256450..e54390cdb 100644
+--- a/packages/pi-tui/src/native-platform.ts
++++ b/packages/pi-tui/src/native-platform.ts
+@@ -27,7 +27,7 @@ const helpers = new Map<string, NativePlatformHelper | undefined>();
+ 
+ function loadNativePlatformHelper(platform: string, suffix = ""): NativePlatformHelper | undefined {
+ 	const arch = process.arch;
+-	if (arch !== "x64" && arch !== "arm64") return undefined;
++	if (arch !== "x64" && arch !== "arm64" && arch !== "loong64") return undefined;
+ 	const nativePath = path.join(
+ 		"native",
+ 		platform,
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index d4ab5398a..1911eb6db 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -1,3 +1,8 @@
++supportedArchitectures:
++  os: [current]
++  cpu: [current, loong64]
++  libc: [current]
++
+ packages:
+   # Includes the standalone session-import conversion package.
+   - packages/*
+@@ -12,6 +17,10 @@ catalog:
+   zod: 4.3.6
+ 
+ overrides:
++  "electron-builder": "npm:@loongdotjs/electron-builder@26.15.6"
++  "app-builder-lib": "npm:@loongdotjs/app-builder-lib@26.15.6"
++  "builder-util": "npm:@loongdotjs/builder-util@26.15.3"
++  "rolldown-plugin-dts": "0.26.0"
+   "kimi-code>@tailwindcss/vite": "4.1.18"
+   "kimi-code>tailwindcss": "4.1.18"
+   "ssh2@1.17.0>cpu-features": "-"

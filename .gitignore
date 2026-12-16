@@ -1,0 +1,19 @@
+# 本地下载/工具链/报告，均由脚本重新生成，不入库
+downloads/
+opt/
+report/
+build/
+
+# 上游源码树默认在同级 recipes/kimi-code，本仓库从不包含源码
+node_modules/
+*.node
+*.so
+*.tgz
+*.tar.gz
+*.zip
+*.deb
+*.pkg.tar.zst
+*.AppImage
+*.log
+.env
+.env.*
