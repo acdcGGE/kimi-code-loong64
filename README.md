@@ -3,7 +3,7 @@
 Kimi Code CLI / Desktop 的 LoongArch64（loong64，Deepin 25 glibc 2.38）移植配方。
 **本仓库只有补丁、脚本、说明；不含上游源码与二进制。** 源码树由脚本另取到 `../kimi-code/`。
 
-- 上游：`acdcGGE/kimi-code-loong64` `main` `8f014fa`（CLI **2.10.1** / Desktop **1.7.1**）
+- 上游：`acdcGGE/kimi-code-loong64` `main` `22111cb`（CLI **2.10.1** / Desktop **1.7.1**）
 - 移植层来源：同仓库 `port/loong64-2.8.1` 分支（`ports/loong64/`，11 条补丁全部命中 2.10.1）
 - 11 条补丁锚点在 2.10.1 逐一校验通过（count=1），`git apply --check` 通过
 

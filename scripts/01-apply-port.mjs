@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Kimi Code loong64 幂等源码补丁器（上游 2.10.1 / main 8f014fa）。
+ * Kimi Code loong64 幂等源码补丁器（上游 2.10.1 / main 22111cb）。
  * 用法：node scripts/01-apply-port.mjs [--check] [--kimi=/path]
  * 每项补丁是精确字符串替换，--check 只审计不修改。
  */
